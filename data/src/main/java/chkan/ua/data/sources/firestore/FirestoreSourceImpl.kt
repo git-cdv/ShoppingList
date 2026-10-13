@@ -3,7 +3,6 @@ package chkan.ua.data.sources.firestore
 import chkan.ua.core.exceptions.ResourceCode
 import chkan.ua.core.exceptions.UserMessageException
 import chkan.ua.core.models.ListRole
-import chkan.ua.data.models.RemoteItem
 import chkan.ua.data.sources.RemoteDataSource
 import chkan.ua.domain.Logger
 import chkan.ua.domain.models.Item
@@ -27,6 +26,21 @@ import javax.inject.Singleton
 
 const val collectionPath = "shopping_lists"
 
+private const val FIELD_ID = "id"
+private const val FIELD_TITLE = "title"
+private const val FIELD_ITEMS = "items"
+private const val FIELD_CREATED_BY = "createdBy"
+private const val FIELD_CREATED_AT = "createdAt"
+private const val FIELD_MEMBERS_IDS = "membersIds"
+private const val FIELD_TOTAL_ITEMS = "totalItems"
+private const val FIELD_READY_ITEMS = "readyItems"
+
+private const val FIELD_ITEM_ID = "itemId"
+private const val FIELD_CONTENT = "content"
+private const val FIELD_LIST_ID = "listId"
+private const val FIELD_READY = "ready"
+private const val FIELD_NOTE = "note"
+
 @Singleton
 class FirestoreSourceImpl @Inject constructor (
     private val firestore: FirebaseFirestore,
@@ -47,7 +61,7 @@ class FirestoreSourceImpl @Inject constructor (
         return callbackFlow {
             val listenerRegistration = firestore
                 .collection(collectionPath)
-                .whereArrayContains("membersIds", userId)
+                .whereArrayContains(FIELD_MEMBERS_IDS, userId)
                 .addSnapshotListener { querySnapshot, error ->
                     if (error != null) {
                         logger.e(error, "getAllListsSummaryFlow error: $error")
@@ -58,13 +72,13 @@ class FirestoreSourceImpl @Inject constructor (
                     if (querySnapshot != null) {
                         try {
                             val listsSummary = querySnapshot.documents.mapNotNull { document ->
-                                val id = document.getString("id") ?: return@mapNotNull null
-                                val title = document.getString("title") ?: return@mapNotNull null
-                                val createdBy = document.getString("createdBy") ?: return@mapNotNull null
+                                val id = document.getString(FIELD_ID) ?: return@mapNotNull null
+                                val title = document.getString(FIELD_TITLE) ?: return@mapNotNull null
+                                val createdBy = document.getString(FIELD_CREATED_BY) ?: return@mapNotNull null
 
                                 // Теперь просто читаем счетчики, не загружая items!
-                                val totalItems = document.getLong("totalItems")?.toInt() ?: 0
-                                val readyItems = document.getLong("readyItems")?.toInt() ?: 0
+                                val totalItems = document.getLong(FIELD_TOTAL_ITEMS)?.toInt() ?: 0
+                                val readyItems = document.getLong(FIELD_READY_ITEMS)?.toInt() ?: 0
 
                                 ListSummary(
                                     id = id,
@@ -102,14 +116,14 @@ class FirestoreSourceImpl @Inject constructor (
 
                     if (documentSnapshot != null && documentSnapshot.exists()) {
                         try {
-                            val items = documentSnapshot.get("items") as? List<Map<String, Any>>
+                            val items = documentSnapshot.get(FIELD_ITEMS) as? List<Map<String, Any>>
                             val itemsList = items?.map { itemMap ->
                                 Item(
-                                    itemId = itemMap["itemId"] as? String ?: "",
-                                    content = itemMap["content"] as? String ?: "",
-                                    listId = itemMap["listId"] as? String ?: "",
-                                    isReady = itemMap["ready"] as? Boolean ?: false,
-                                    note = itemMap["note"] as? String,
+                                    itemId = itemMap[FIELD_ITEM_ID] as? String ?: "",
+                                    content = itemMap[FIELD_CONTENT] as? String ?: "",
+                                    listId = itemMap[FIELD_LIST_ID] as? String ?: "",
+                                    isReady = itemMap[FIELD_READY] as? Boolean ?: false,
+                                    note = itemMap[FIELD_NOTE] as? String,
                                 )
                             } ?: emptyList()
 
@@ -131,19 +145,19 @@ class FirestoreSourceImpl @Inject constructor (
 
         firestore.runTransaction { transaction ->
             val document = transaction.get(docRef)
-            val items = document.get("items") as? List<Map<String, Any>> ?: emptyList()
+            val items = document.get(FIELD_ITEMS) as? List<Map<String, Any>> ?: emptyList()
 
             // Находим item и проверяем текущее состояние
-            val currentItem = items.find { it["itemId"] == itemId }
-            val currentIsReady = currentItem?.get("ready") as? Boolean ?: false
+            val currentItem = items.find { it[FIELD_ITEM_ID] == itemId }
+            val currentIsReady = currentItem?.get(FIELD_READY) as? Boolean ?: false
 
             // Обновляем только если состояние действительно изменилось
             if (currentIsReady != isReady) {
                 // Обновляем item в массиве
                 val updatedItems = items.map { item ->
-                    if (item["itemId"] == itemId) {
+                    if (item[FIELD_ITEM_ID] == itemId) {
                         item.toMutableMap().apply {
-                            put("ready", isReady)
+                            put(FIELD_READY, isReady)
                         }
                     } else item
                 }
@@ -152,8 +166,8 @@ class FirestoreSourceImpl @Inject constructor (
                 val increment = if (isReady) 1L else -1L
 
                 transaction.update(docRef, mapOf(
-                    "items" to updatedItems,
-                    "readyItems" to FieldValue.increment(increment)
+                    FIELD_ITEMS to updatedItems,
+                    FIELD_READY_ITEMS to FieldValue.increment(increment)
                 ))
             }
         }.await()
@@ -162,22 +176,14 @@ class FirestoreSourceImpl @Inject constructor (
     override suspend fun addItem(item: Item) {
         val docRef = firestore.collection(collectionPath).document(item.listId)
 
-        val itemMap = mapOf(
-            "itemId" to item.itemId,
-            "content" to item.content,
-            "listId" to item.listId,
-            "ready" to item.isReady,
-            "note" to item.note
-        )
-
         val updates = mutableMapOf<String, Any>(
-            "items" to FieldValue.arrayUnion(itemMap),
-            "totalItems" to FieldValue.increment(1)
+            FIELD_ITEMS to FieldValue.arrayUnion(item.toRemoteMap(item.listId)),
+            FIELD_TOTAL_ITEMS to FieldValue.increment(1)
         )
 
         // Если item добавляется как готовый, увеличиваем счетчик
         if (item.isReady) {
-            updates["readyItems"] = FieldValue.increment(1)
+            updates[FIELD_READY_ITEMS] = FieldValue.increment(1)
         }
 
         docRef.update(updates).await()
@@ -188,19 +194,19 @@ class FirestoreSourceImpl @Inject constructor (
 
         firestore.runTransaction { transaction ->
             val document = transaction.get(docRef)
-            val items = document.get("items") as? List<Map<String, Any>> ?: emptyList()
+            val items = document.get(FIELD_ITEMS) as? List<Map<String, Any>> ?: emptyList()
 
             // Удаляем item из массива
-            val updatedItems = items.filter { it["itemId"] != itemId }
+            val updatedItems = items.filter { it[FIELD_ITEM_ID] != itemId }
 
             val updates = mutableMapOf<String, Any>(
-                "items" to updatedItems,
-                "totalItems" to FieldValue.increment(-1)
+                FIELD_ITEMS to updatedItems,
+                FIELD_TOTAL_ITEMS to FieldValue.increment(-1)
             )
 
             // Если удаленный item был готов, уменьшаем счетчик
             if (wasReady) {
-                updates["readyItems"] = FieldValue.increment(-1)
+                updates[FIELD_READY_ITEMS] = FieldValue.increment(-1)
             }
 
             transaction.update(docRef, updates)
@@ -212,15 +218,15 @@ class FirestoreSourceImpl @Inject constructor (
 
         firestore.runTransaction { transaction ->
             val document = transaction.get(docRef)
-            val items = document.get("items") as? List<Map<String, Any>> ?: emptyList()
+            val items = document.get(FIELD_ITEMS) as? List<Map<String, Any>> ?: emptyList()
             
-            val notReadyItems = items.filter { !(it["ready"] as? Boolean ?: false) }
+            val notReadyItems = items.filter { !(it[FIELD_READY] as? Boolean ?: false) }
             val readyItemsCount = items.size - notReadyItems.size
 
             transaction.update(docRef, mapOf(
-                "items" to notReadyItems,
-                "totalItems" to FieldValue.increment(-readyItemsCount.toLong()),
-                "readyItems" to 0
+                FIELD_ITEMS to notReadyItems,
+                FIELD_TOTAL_ITEMS to FieldValue.increment(-readyItemsCount.toLong()),
+                FIELD_READY_ITEMS to 0
             ))
         }.await()
     }
@@ -230,24 +236,24 @@ class FirestoreSourceImpl @Inject constructor (
 
         firestore.runTransaction { transaction ->
             val document = transaction.get(docRef)
-            val items = document.get("items") as? List<Map<String, Any>> ?: emptyList()
+            val items = document.get(FIELD_ITEMS) as? List<Map<String, Any>> ?: emptyList()
 
             val updatedItems = items.map { existingItem ->
-                if (existingItem["itemId"] == editable.id) {
+                if (existingItem[FIELD_ITEM_ID] == editable.id) {
                     existingItem.toMutableMap().apply {
-                        put("content", editable.title)
-                        editable.note?.let { put("note", it) }
+                        put(FIELD_CONTENT, editable.title)
+                        editable.note?.let { put(FIELD_NOTE, it) }
                     }
                 } else existingItem
             }
 
-            transaction.update(docRef, "items", updatedItems)
+            transaction.update(docRef, FIELD_ITEMS, updatedItems)
         }.await()
     }
 
     override suspend fun editList(config: Editable) {
         val docRef = firestore.collection(collectionPath).document(config.id)
-        docRef.update("title", config.title).await()
+        docRef.update(FIELD_TITLE, config.title).await()
     }
 
     override suspend fun deleteList(listId: String){
@@ -262,19 +268,19 @@ class FirestoreSourceImpl @Inject constructor (
         if (!document.exists()) throw Exception("Document not found")
 
         val newListId = UUID.randomUUID().toString().take(6)
-        val items = (document.get("items") as? List<Map<String, Any>>)?.map { itemMap ->
+        val items = (document.get(FIELD_ITEMS) as? List<Map<String, Any>>)?.map { itemMap ->
             Item(
-                itemId = itemMap["itemId"] as? String ?: "",
-                content = itemMap["content"] as? String ?: "",
+                itemId = itemMap[FIELD_ITEM_ID] as? String ?: "",
+                content = itemMap[FIELD_CONTENT] as? String ?: "",
                 listId = newListId,
-                isReady = itemMap["ready"] as? Boolean ?: false,
-                note = itemMap["note"] as? String,
+                isReady = itemMap[FIELD_READY] as? Boolean ?: false,
+                note = itemMap[FIELD_NOTE] as? String,
             )
         } ?: emptyList()
 
         return ListItems(
             id = newListId,
-            title = document.getString("title") ?: "",
+            title = document.getString(FIELD_TITLE) ?: "",
             items = items,
             position = 0,
             role = ListRole.LOCAL
@@ -298,7 +304,7 @@ class FirestoreSourceImpl @Inject constructor (
                             // Если получили PERMISSION_DENIED при чтении,
                             // значит документ существует, но пользователь не участник
                             try {
-                                docRef.update("membersIds", FieldValue.arrayUnion(userId)).await()
+                                docRef.update(FIELD_MEMBERS_IDS, FieldValue.arrayUnion(userId)).await()
                             } catch (updateException: FirebaseFirestoreException) {
                                 when (updateException.code) {
                                     FirebaseFirestoreException.Code.NOT_FOUND ->
@@ -325,30 +331,32 @@ class FirestoreSourceImpl @Inject constructor (
 
     override suspend fun unfollow(userId: String, listId: String) {
         val docRef = firestore.collection(collectionPath).document(listId)
-        docRef.update("membersIds", FieldValue.arrayRemove(userId)).await()
+        docRef.update(FIELD_MEMBERS_IDS, FieldValue.arrayRemove(userId)).await()
     }
 
     private fun ListItems.toRemoteModel(createdBy: String, docRefId: String): HashMap<String, Any> {
         val readyCount = this.items.count { it.isReady }
         return hashMapOf(
-            "id" to docRefId,
-            "title" to this.title,
-            "items" to this.items
+            FIELD_ID to docRefId,
+            FIELD_TITLE to this.title,
+            FIELD_ITEMS to this.items
                 .sortedBy { it.position }
-                .map { item -> RemoteItem(
-                    itemId = item.itemId,
-                    content = item.content,
-                    listId = docRefId,
-                    isReady = item.isReady,
-                    note = item.note
-                ) },
-            "createdBy" to createdBy,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "membersIds" to listOf(createdBy),
-            "totalItems" to this.items.size,
-            "readyItems" to readyCount
+                .map { item -> item.toRemoteMap(docRefId) },
+            FIELD_CREATED_BY to createdBy,
+            FIELD_CREATED_AT to FieldValue.serverTimestamp(),
+            FIELD_MEMBERS_IDS to listOf(createdBy),
+            FIELD_TOTAL_ITEMS to this.items.size,
+            FIELD_READY_ITEMS to readyCount
         )
     }
+
+    private fun Item.toRemoteMap(listId: String): Map<String, Any?> = mapOf(
+        FIELD_ITEM_ID to itemId,
+        FIELD_CONTENT to content,
+        FIELD_LIST_ID to listId,
+        FIELD_READY to isReady,
+        FIELD_NOTE to note
+    )
 
 
 }

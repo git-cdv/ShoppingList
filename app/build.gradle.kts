@@ -1,5 +1,3 @@
-import java.io.FileInputStream
-import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -11,10 +9,6 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.crashlytics)
 }
-
-val keystorePropertiesFile = project.file("keystore.properties")
-val keystoreProperties = Properties()
-keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 
 android {
     namespace = "chkan.ua.shoppinglist"
@@ -33,45 +27,25 @@ android {
         }
     }
 
-    signingConfigs {
-        create("stage") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = file(keystoreProperties["storeFile"] as String)
-            storePassword = keystoreProperties["storePassword"] as String
-        }
-    }
-
     buildTypes {
         debug {
-            manifestPlaceholders["firebaseCrashlyticsCollectionEnabled"] = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = false
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            manifestPlaceholders["firebaseCrashlyticsCollectionEnabled"] = true
-        }
-        create("stage") {
-            initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("stage")
-            matchingFallbacks += listOf("release")
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = true
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
-    }
-    kotlinOptions {
-        jvmTarget = "21"
-        freeCompilerArgs += listOf(
-            "-P",
-            "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=${buildDir.absolutePath}/compose_reports",
-            "-P",
-            "plugin:androidx.compose.compiler.plugins.kotlin:metricsDestination=${buildDir.absolutePath}/compose_metrics"
-        )
     }
     buildFeatures {
         compose = true
