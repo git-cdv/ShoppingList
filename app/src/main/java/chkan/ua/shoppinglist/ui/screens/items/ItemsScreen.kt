@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,6 +54,8 @@ import chkan.ua.core.models.toListRole
 import chkan.ua.domain.models.Item
 import chkan.ua.domain.objects.Editable
 import chkan.ua.shoppinglist.R
+import chkan.ua.shoppinglist.core.ads.AdIds
+import chkan.ua.shoppinglist.core.ads.BannerAd
 import chkan.ua.shoppinglist.core.analytics.AnalyticsScreenViewEffect
 import chkan.ua.shoppinglist.core.analytics.LocalAnalytics
 import chkan.ua.shoppinglist.navigation.ItemsRoute
@@ -380,7 +383,15 @@ fun ItemsScreenContent(
                 Icon(Icons.Default.Add, contentDescription = "Add Item")
             }
         },
-        floatingActionButtonPosition = FabPosition.End
+        floatingActionButtonPosition = FabPosition.End,
+        bottomBar = {
+            if (sessionState.isAdsReady && sessionState.isSubscribed == false) {
+                BannerAd(
+                    adUnitId = AdIds.BANNER,
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            }
+        }
     ) { paddingValue ->
 
         LaunchedEffect(uiState.isEmpty) {
@@ -394,7 +405,10 @@ fun ItemsScreenContent(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 144.dp),
+                contentPadding = PaddingValues(
+                    top = 4.dp,
+                    bottom = paddingValue.calculateBottomPadding() + 100.dp
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(

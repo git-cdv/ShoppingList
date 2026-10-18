@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.rememberNavController
 import chkan.ua.domain.Logger
 import chkan.ua.domain.Analytics
+import chkan.ua.shoppinglist.core.ads.Consent
 import chkan.ua.shoppinglist.ui.screens.invite.InviteHandler
 import chkan.ua.shoppinglist.navigation.NavigationContainer
 import chkan.ua.shoppinglist.session.SessionViewModel
@@ -26,6 +27,7 @@ import chkan.ua.shoppinglist.ui.screens.paywall.data.PaywallViewModel
 import chkan.ua.shoppinglist.ui.theme.ShoppingListTheme
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
+import com.google.android.gms.ads.MobileAds
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -70,6 +72,11 @@ class MainActivity : ComponentActivity() {
 
         if (!resources.getBoolean(R.bool.isTablet)) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+
+        Consent.gather(this) {
+            MobileAds.initialize(this) { }
+            sessionViewModel.setAdsReady()
         }
     }
 

@@ -32,6 +32,14 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             manifestPlaceholders["crashlyticsCollectionEnabled"] = false
+
+            // Тестовые id — Google-демо, всегда отдают заглушку.
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField(
+                "String", "ADMOB_BANNER_UNIT_ID",
+                "\"ca-app-pub-3940256099942544/6300978111\""
+            )
         }
         release {
             isMinifyEnabled = true
@@ -41,6 +49,14 @@ android {
                 "proguard-rules.pro"
             )
             manifestPlaceholders["crashlyticsCollectionEnabled"] = true
+
+            // Боевые id — ПОДСТАВЬ СВОИ.
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-4816166352666468~7405541161"   // твой боевой App ID (~)
+            buildConfigField(
+                "String", "ADMOB_BANNER_UNIT_ID",
+                "\"ca-app-pub-4816166352666468/5250185538\""  // твой боевой banner unit (/)
+            )
         }
     }
     compileOptions {
@@ -96,6 +112,9 @@ dependencies {
 
     //install referrer
     implementation(libs.installreferrer)
+
+    //ads
+    implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

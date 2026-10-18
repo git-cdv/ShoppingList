@@ -153,4 +153,8 @@ class SessionViewModel @Inject constructor(
             _sessionState.update { it.copy(isSubscribed = true) }
         }
     }
+
+    fun setAdsReady() {
+        _sessionState.update { it.copy(isAdsReady = true) }
+    }
 }
