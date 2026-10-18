@@ -4,7 +4,6 @@ import android.content.Context
 import com.chkan.billing.core.BillingLogger
 import com.chkan.billing.data.BillingRepositoryImpl
 import com.chkan.billing.domain.BillingRepository
-import com.chkan.billing.service.SubscriptionBillingService
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
