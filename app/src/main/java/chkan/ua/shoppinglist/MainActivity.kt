@@ -22,7 +22,6 @@ import chkan.ua.shoppinglist.session.SessionViewModel
 import chkan.ua.shoppinglist.ui.kit.dialogs.ErrorDialogHandler
 import chkan.ua.shoppinglist.ui.screens.invite.InviteViewModel
 import chkan.ua.shoppinglist.ui.screens.lists.ListsViewModel
-import chkan.ua.shoppinglist.ui.screens.paywall.PaywallHandler
 import chkan.ua.shoppinglist.ui.screens.paywall.data.PaywallViewModel
 import chkan.ua.shoppinglist.ui.theme.ShoppingListTheme
 import com.android.installreferrer.api.InstallReferrerClient
@@ -60,11 +59,10 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     if (sessionViewModel.isLoadReady.value) {
                         val navController = rememberNavController()
-                        NavigationContainer(navController, analytics, sessionViewModel, listsViewModel, inviteViewModel)
+                        NavigationContainer(navController, analytics, sessionViewModel, listsViewModel, inviteViewModel, paywallViewModel)
                         ErrorDialogHandler(listsViewModel)
                         InviteHandler(inviteViewModel,navController)
                         checkInstallReferrerIfNeed()
-                        PaywallHandler(sessionViewModel,paywallViewModel,analytics)
                     }
                 }
             }

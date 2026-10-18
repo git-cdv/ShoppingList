@@ -72,11 +72,22 @@
     <string name="error_restore_purchases_failed_message">No items are available to restore at this time</string>
     <string name="error_create_sharing_list">An error occurred while sharing the list. Please try again later.</string>
     <string name="error_stop_sharing">An error occurred while stopping sharing the list. Please try again later.</string>
-    <string name="unlimited_lists">Unlimited\nlists</string>
+    <string name="unlimited_lists">Unlimited lists</string>
     <string name="сollab_lists">Collaborative\nlists</string>
     <string name="intelligent_suggestions">Intelligent\nsuggestions</string>
     <string name="join_describe">Join now to start sharing and editing with others.</string>
     <string name="sure_unfollow_list">Are you sure you want to unfollow this list?</string>
     <string name="admin">Admin</string>
     <string name="add_member">Add member</string>
+    <string name="close">Close</string>
+    <string name="purchase_unavailable_message">Purchase unavailable right now. Please try again later.</string>
+    <string name="subs_for_n_price_per_year">%s per year</string>
+    <string name="save_percent">Save %1$s</string>
+    <string name="yearly_plan">Yearly Plan</string>
+    <string name="per_year">%1$s per year</string>
+    <string name="per_month">per month</string>
+    <string name="monthly_plan">Monthly Plan</string>
+    <string name="settings">Settings</string>
+    <string name="contact_us">Contact us</string>
+    <string name="remove_ads">Remove ads</string>
 </resources>

@@ -13,4 +13,6 @@ sealed interface ListUiEvent {
     data class OnStopFollowing(val listId: String) : ListUiEvent
     data class OnShareList(val listId: String) : ListUiEvent
     data class OnAddShareMember(val listId: String): ListUiEvent
+    data object OnShowPaywall: ListUiEvent
+    data object OnShowSettings: ListUiEvent
 }

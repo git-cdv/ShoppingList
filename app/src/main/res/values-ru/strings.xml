@@ -79,4 +79,15 @@
     <string name="sure_unfollow_list">Вы уверены, что хотите отписаться от этого списка?</string>
     <string name="admin">Админ</string>
     <string name="add_member">Добавить участника</string>
+    <string name="close">Закрыть</string>
+    <string name="settings">Настройки</string>
+    <string name="contact_us">Связаться с нами</string>
+    <string name="purchase_unavailable_message">Покупка сейчас недоступна. Пожалуйста, попробуйте позже.</string>
+    <string name="subs_for_n_price_per_year">%s в год</string>
+    <string name="save_percent">Экономия %1$s</string>
+    <string name="yearly_plan">Годовой план</string>
+    <string name="per_year">%1$s в год</string>
+    <string name="per_month">в месяц</string>
+    <string name="monthly_plan">Месячный план</string>
+    <string name="remove_ads">Убрать рекламу</string>
 </resources>

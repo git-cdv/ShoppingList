@@ -1,4 +1,4 @@
-package chkan.ua.shoppinglist.ui.screens.paywall
+package chkan.ua.shoppinglist.ui.screens.paywall.contracts
 
 import android.app.Activity
 
@@ -6,5 +6,4 @@ sealed interface PaywallUiEvent {
     data class Subscribe(val activity: Activity) : PaywallUiEvent
     data object SubscribeRestore : PaywallUiEvent
     data class ProductSelected(val id: String): PaywallUiEvent
-    data object PaywallEventConsumed : PaywallUiEvent
 }

@@ -11,3 +11,9 @@ object ListsRoute
 
 @Serializable
 data class ItemsRoute(val listId: String, val listTitle: String, val role: String )
+
+@Serializable
+object SettingsRoute
+
+@Serializable
+data object PaywallRoute

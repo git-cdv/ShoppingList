@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class SessionViewModel @Inject constructor(
@@ -41,9 +42,6 @@ class SessionViewModel @Inject constructor(
 
     private val _sessionState = MutableStateFlow(SessionState())
     val sessionState = _sessionState.asStateFlow()
-
-    private val _showPaywall = MutableStateFlow(false)
-    val showPaywall = _showPaywall.asStateFlow()
 
     private val userRoleCollector = AnalyticsUserRoleCollector{ role ->
         analytics.setUserProperty("user_role",role)
@@ -62,7 +60,6 @@ class SessionViewModel @Inject constructor(
 
     private fun checkFirstLaunch() {
         viewModelScope.launch(Dispatchers.IO) {
-            val splashMinShowTime = 200L
 
             val dataJob = launch {
                 isFirstLaunch = spService.get(IS_FIRST_LAUNCH, Boolean::class.java) ?: true
@@ -71,7 +68,7 @@ class SessionViewModel @Inject constructor(
                 }
             }
 
-            delay(splashMinShowTime)
+            delay(200.milliseconds)
             dataJob.join()
             _isLoadReady.value = true
         }
@@ -84,7 +81,6 @@ class SessionViewModel @Inject constructor(
                 when (state) {
                     SubscriptionState.Active -> {
                         _sessionState.update { it.copy(isSubscribed = true) }
-                        _showPaywall.update { false }
                         userRoleCollector.onPaidStatus(true)
                     }
 
@@ -97,7 +93,6 @@ class SessionViewModel @Inject constructor(
                     SubscriptionState.Loading -> {}
                     is SubscriptionState.NewPurchase -> {
                         _sessionState.update { it.copy(isSubscribed = true) }
-                        _showPaywall.update { false }
                         analytics.logEvent(
                             "purchase_subscription_purchased",
                             mapOf("product_id" to state.productId, "role" to if(_sessionState.value.isInvited) "invited" else "user")
@@ -130,14 +125,6 @@ class SessionViewModel @Inject constructor(
         } catch (e: Exception) {
             null
         }
-    }
-
-    fun showPaywall() {
-        _showPaywall.value = true
-    }
-
-    fun hidePaywall() {
-        _showPaywall.value = false
     }
 
     private fun checkIsInvited() {

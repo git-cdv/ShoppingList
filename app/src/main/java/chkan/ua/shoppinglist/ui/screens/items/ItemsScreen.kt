@@ -61,17 +61,21 @@ import chkan.ua.shoppinglist.core.analytics.LocalAnalytics
 import chkan.ua.shoppinglist.navigation.ItemsRoute
 import chkan.ua.shoppinglist.navigation.LocalNavController
 import chkan.ua.shoppinglist.session.SessionState
-import chkan.ua.shoppinglist.session.SessionViewModel
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.AddItemBottomSheet
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.BottomSheetAction
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.ConfirmBottomSheet
-import chkan.ua.shoppinglist.ui.kit.bottom_sheets.EditBottomSheet
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.EditItemBottomSheet
 import chkan.ua.shoppinglist.ui.kit.empty_state.CenteredTextScreen
 import chkan.ua.shoppinglist.ui.kit.items.ItemItem
 import chkan.ua.shoppinglist.ui.kit.items.ReadyItem
 import chkan.ua.shoppinglist.ui.kit.togglers.ToggleShowCompleted
-import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.*
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.AddItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.ClearReadyItems
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.DeleteItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.EditItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.MarkReady
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.MoveToTop
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.ShareList
 import chkan.ua.shoppinglist.ui.screens.lists.ListsViewModel
 import chkan.ua.shoppinglist.ui.theme.ShoppingListTheme
 import chkan.ua.shoppinglist.utils.AppEvent
@@ -82,7 +86,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ItemsScreen(
     args: ItemsRoute,
-    sessionViewModel: SessionViewModel,
+    sessionState: SessionState,
     listsViewModel: ListsViewModel,
     itemsViewModel: ItemsViewModel = hiltViewModel()
 ) {
@@ -127,7 +131,6 @@ fun ItemsScreen(
         }
     }
 
-    val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
     val uiState by itemsViewModel.state.collectAsStateWithLifecycle()
     val isLoading by itemsViewModel.isLoading.collectAsStateWithLifecycle()
 
@@ -179,9 +182,6 @@ fun ItemsScreen(
                     position
                 )
             )
-        },
-        onShowPaywall = {
-            sessionViewModel.showPaywall()
         },
         onUnfollow = {
             showConfirmUnfollowList = true
@@ -250,13 +250,9 @@ fun ItemsScreen(
             onConfirm = {
                 analytics.logEvent("items_confirm_sharing")
                 scope.launch {
-                    if (sessionState.isSubscribed == true) {
-                        itemsViewModel.processIntent(ShareList(listId))
-                        confirmShareSheetState.hide()
-                        showConfirmShareBottomSheet = false
-                    } else {
-                        sessionViewModel.showPaywall()
-                    }
+                    itemsViewModel.processIntent(ShareList(listId))
+                    confirmShareSheetState.hide()
+                    showConfirmShareBottomSheet = false
                 }
             },
             onDismiss = {
@@ -282,7 +278,6 @@ fun ItemsScreenContent(
     clearReadyItems: () -> Unit,
     onEditItem: (Editable) -> Unit,
     onMoveToTop: (String, Int) -> Unit,
-    onShowPaywall: () -> Unit,
     onUnfollow: () -> Unit,
     onShowConfirmShare: () -> Unit,
     isLoading: Boolean,
@@ -335,12 +330,8 @@ fun ItemsScreenContent(
                                 }
 
                                 ListRole.SHARED_OWNER -> {
-                                    if (sessionState.isSubscribed == true) {
-                                        showShareLink(context, uiState.listId)
-                                        analytics.logEvent("items_shown_share_link")
-                                    } else {
-                                        onShowPaywall()
-                                    }
+                                    showShareLink(context, uiState.listId)
+                                    analytics.logEvent("items_shown_share_link")
                                 }
 
                                 ListRole.LOCAL -> {
@@ -527,7 +518,6 @@ fun ItemsScreenContentPreview() {
             {},
             {},
             { _, _ -> },
-            {},
             {},
             {},
             isLoading = false
