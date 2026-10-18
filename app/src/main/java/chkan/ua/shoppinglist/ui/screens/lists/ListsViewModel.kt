@@ -26,10 +26,12 @@ import chkan.ua.shoppinglist.utils.EventBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -59,6 +61,9 @@ class ListsViewModel @Inject constructor(
 
     private val _sharedListsFlow = MutableStateFlow<List<ListItemsUi>>(emptyList())
     val sharedListsFlow: StateFlow<List<ListItemsUi>> = _sharedListsFlow.asStateFlow()
+
+    private val _effects = Channel<Effect>(Channel.BUFFERED)
+    val effects = _effects.receiveAsFlow()
 
     private var sharedObservationJob: Job? = null
     private var isShareListsCountAnalyticsSent: Boolean = false
@@ -137,7 +142,8 @@ class ListsViewModel @Inject constructor(
     fun createShareList(listId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             shareList(listId)
-                .onSuccess {
+                .onSuccess { remoteId ->
+                    _effects.trySend(Effect.CreatedShareList(remoteId))
                     hasSharedListsUseCase.setState(true)
                 }
                 .onFailure {
@@ -168,4 +174,9 @@ class ListsViewModel @Inject constructor(
         isShareListsCountAnalyticsSent = true
         analytics.setUserProperty("lists_count_shared",size.toString())
     }
+
+    sealed class Effect{
+        data class CreatedShareList(val id: String): Effect()
+    }
+
 }

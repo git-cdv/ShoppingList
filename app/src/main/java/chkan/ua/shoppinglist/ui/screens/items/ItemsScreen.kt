@@ -51,6 +51,7 @@ import chkan.ua.core.extensions.firstAsTitle
 import chkan.ua.core.models.ListRole
 import chkan.ua.core.models.isShared
 import chkan.ua.core.models.toListRole
+import chkan.ua.domain.Analytics
 import chkan.ua.domain.models.Item
 import chkan.ua.domain.objects.Editable
 import chkan.ua.shoppinglist.R
@@ -190,7 +191,8 @@ fun ItemsScreen(
         onShowConfirmShare = {
             showConfirmShareBottomSheet = true
             scope.launch { confirmShareSheetState.show() }
-        }
+        },
+        analytics = analytics
     )
 
     if (addItemBottomSheetState.isOpen) {
@@ -281,13 +283,13 @@ fun ItemsScreenContent(
     onUnfollow: () -> Unit,
     onShowConfirmShare: () -> Unit,
     isLoading: Boolean,
+    analytics: Analytics? = null
 ) {
     var showConfirmBottomSheet by remember { mutableStateOf(false) }
     val confirmSheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isReadyShown by remember { mutableStateOf(false) }
-    val analytics = LocalAnalytics.current
     val context = LocalContext.current
 
     Scaffold(
@@ -331,7 +333,7 @@ fun ItemsScreenContent(
 
                                 ListRole.SHARED_OWNER -> {
                                     showShareLink(context, uiState.listId)
-                                    analytics.logEvent("items_shown_share_link")
+                                    analytics?.logEvent("items_shown_share_link")
                                 }
 
                                 ListRole.LOCAL -> {
@@ -508,8 +510,22 @@ fun shareLink(context: Context, link: String) {
 fun ItemsScreenContentPreview() {
     ShoppingListTheme {
         ItemsScreenContent(
-            "Title",
-            uiState = ItemsState(),
+            "Products",
+            uiState = ItemsState(
+                listId = "preview_list",
+                isEmpty = false,
+                notReadyItems = listOf(
+                    Item(itemId = "1", content = "Milk", listId = "preview_list", position = 0, note = "2 liters"),
+                    Item(itemId = "2", content = "Bread", listId = "preview_list", position = 1),
+                    Item(itemId = "3", content = "Eggs", listId = "preview_list", position = 2, note = "10 pcs"),
+                    Item(itemId = "4", content = "Apples", listId = "preview_list", position = 3)
+                ),
+                readyItems = listOf(
+                    Item(itemId = "5", content = "Cheese", listId = "preview_list", position = 4, isReady = true),
+                    Item(itemId = "6", content = "Coffee", listId = "preview_list", position = 5, isReady = true)
+                ),
+                role = ListRole.LOCAL
+            ),
             sessionState = SessionState(),
             {},
             { _, _ -> },

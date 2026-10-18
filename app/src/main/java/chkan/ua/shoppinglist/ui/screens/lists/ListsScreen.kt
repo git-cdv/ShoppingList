@@ -109,6 +109,17 @@ fun ListsScreen(
         sessionViewModel.clearLastOpenedList()
     }
 
+    LaunchedEffect(Unit) {
+        listsViewModel.effects.collect { effect ->
+            when (effect) {
+                is ListsViewModel.Effect.CreatedShareList -> {
+                    showShareLink(context, effect.id)
+                    analytics.logEvent("lists_shown_share_link")
+                }
+            }
+        }
+    }
+
     val showAds = sessionState.isAdsReady && sessionState.isSubscribed == false
 
     ListsScreenContent(
