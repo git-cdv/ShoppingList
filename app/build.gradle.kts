@@ -1,3 +1,4 @@
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +9,12 @@ plugins {
     alias(libs.plugins.serialization)
     alias(libs.plugins.google.services)
     alias(libs.plugins.crashlytics)
+}
+
+// Боевые AdMob ID хранятся в app/keystore.properties (не в git).
+val keystoreProperties = Properties().apply {
+    val file = file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -50,12 +57,11 @@ android {
             )
             manifestPlaceholders["crashlyticsCollectionEnabled"] = true
 
-            // Боевые id — ПОДСТАВЬ СВОИ.
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-4816166352666468~7405541161"   // твой боевой App ID (~)
+                keystoreProperties.getProperty("ADMOB_APP_ID", "")
             buildConfigField(
                 "String", "ADMOB_BANNER_UNIT_ID",
-                "\"ca-app-pub-4816166352666468/5250185538\""  // твой боевой banner unit (/)
+                "\"${keystoreProperties.getProperty("ADMOB_BANNER_UNIT_ID", "")}\""
             )
         }
     }
