@@ -72,11 +72,22 @@
     <string name="error_restore_purchases_failed_message">Aucun achat à restaurer pour le moment.</string>
     <string name="error_create_sharing_list">Une erreur est survenue lors du partage de la liste. Veuillez réessayer plus tard.</string>
     <string name="error_stop_sharing">Une erreur est survenue lors de l’arrêt du partage. Veuillez réessayer plus tard.</string>
-    <string name="unlimited_lists">Listes\nillimitées</string>
+    <string name="unlimited_lists">Listes illimitées</string>
     <string name="сollab_lists">Listes\ncollaboratives</string>
     <string name="intelligent_suggestions">Suggestions\nintelligentes</string>
     <string name="join_describe">Rejoignez dès maintenant pour commencer à partager et modifier avec d’autres.</string>
     <string name="sure_unfollow_list">Voulez-vous vraiment ne plus suivre cette liste ?</string>
     <string name="admin">Admin</string>
     <string name="add_member">Ajouter un membre</string>
+    <string name="close">Fermer</string>
+    <string name="settings">Paramètres</string>
+    <string name="contact_us">Nous contacter</string>
+    <string name="purchase_unavailable_message">Achat indisponible pour le moment. Veuillez réessayer plus tard.</string>
+    <string name="subs_for_n_price_per_year">%s par an</string>
+    <string name="save_percent">Économisez %1$s</string>
+    <string name="yearly_plan">Forfait annuel</string>
+    <string name="per_year">%1$s par an</string>
+    <string name="per_month">par mois</string>
+    <string name="monthly_plan">Forfait mensuel</string>
+    <string name="remove_ads">Supprimer les pubs</string>
 </resources>

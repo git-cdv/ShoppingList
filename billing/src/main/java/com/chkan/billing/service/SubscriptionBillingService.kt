@@ -41,8 +41,8 @@ import kotlin.time.Duration.Companion.milliseconds
 @Singleton
 class SubscriptionBillingService @Inject constructor(
     private val context: Context,
-    @param:Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
-    @param:ApplicationScope private val scope: CoroutineScope,
+    @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
+    @ApplicationScope private val scope: CoroutineScope,
     private val logger: BillingLogger
 ) : PurchasesUpdatedListener {
 
@@ -139,8 +139,10 @@ class SubscriptionBillingService @Inject constructor(
         if (billingClient?.isReady != true) return
 
         scope.launch(ioDispatcher) {
-            val allPurchases = queryAllPurchases()
-            _purchasesFlow.tryEmit(Result.success(allPurchases))
+            queryAllPurchases()
+                .onSuccess { _purchasesFlow.tryEmit(Result.success(it)) }
+                // Не эмитим ошибку: остаётся кэшированное состояние подписки
+                .onFailure { logger.e(it, "Query purchases failed") }
         }
     }
 
@@ -280,7 +282,7 @@ class SubscriptionBillingService @Inject constructor(
                     BillingResponseCode.ITEM_NOT_OWNED -> {
                         logger.d(TAG,"Acknowledgment failed: item not owned")
                         // Refresh purchases and try again
-                        val purchasesList = queryAllPurchases()
+                        val purchasesList = queryAllPurchases().getOrNull().orEmpty()
                         purchasesList.find { it.purchaseToken == purchaseToken }
                             ?.let { freshPurchase ->
                                 if (!freshPurchase.isAcknowledged) {
@@ -382,7 +384,10 @@ class SubscriptionBillingService @Inject constructor(
     }
 
     suspend fun restorePurchases(): Result<Unit> {
-        val allPurchases = queryAllPurchases()
+        val allPurchases = queryAllPurchases().getOrElse { e ->
+            logger.e(e, "Restore purchase failed: query error")
+            return Result.failure(e)
+        }
         logger.d(TAG, "Restore: found ${allPurchases.size} total purchases")
 
         return if (allPurchases.isNotEmpty()) {
@@ -448,17 +453,33 @@ class SubscriptionBillingService @Inject constructor(
             }
         }
 
-    private suspend fun queryAllPurchases(): List<Purchase> {
-        val all = mutableListOf<Purchase>()
-        val (subsResult, subsList) = querySubscriptionPurchases()
-        if (subsResult.responseCode == BillingResponseCode.OK) {
-            subsList?.let { all.addAll(it) }
+    private suspend fun queryAllPurchases(): Result<List<Purchase>> {
+        var currentDelay = INITIAL_RETRY_DELAY_MS
+
+        repeat(MAX_RETRY_ATTEMPTS) { attempt ->
+            val (subsResult, subsList) = querySubscriptionPurchases()
+
+            when (subsResult.responseCode) {
+                BillingResponseCode.OK -> return Result.success(subsList.orEmpty())
+
+                in RETRYABLE_ERRORS -> {
+                    if (attempt < MAX_RETRY_ATTEMPTS - 1) {
+                        logger.d(TAG, "queryPurchases failed (attempt ${attempt + 1}), retrying after ${currentDelay}ms...")
+                        delay(currentDelay.milliseconds)
+                        currentDelay = min(currentDelay * 2, MAX_RECONNECT_DELAY_MS)
+                    } else {
+                        return Result.failure(Exception(getBillingError(subsResult.responseCode).description))
+                    }
+                }
+
+                else -> return Result.failure(Exception(getBillingError(subsResult.responseCode).description))
+            }
         }
         /*val (inappResult, inappList) = queryInAppPurchases()
         if (inappResult.responseCode == BillingResponseCode.OK) {
             inappList?.let { all.addAll(it) }
         }*/
-        return all
+        return Result.failure(Exception(BillingError.ERROR.description))
     }
 
     fun getBillingError(responseCode: Int): BillingError {

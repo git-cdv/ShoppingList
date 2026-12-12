@@ -2,13 +2,13 @@ package chkan.ua.shoppinglist.ui.screens.paywall.data
 
 import android.content.Context
 import chkan.ua.domain.Logger
-import chkan.ua.shoppinglist.R
-import chkan.ua.shoppinglist.core.remoteconfigs.RemoteConfigManager
 import chkan.ua.shoppinglist.di.ApplicationScope
 import chkan.ua.shoppinglist.di.Dispatcher
 import chkan.ua.shoppinglist.di.DispatcherType
 import com.chkan.billing.domain.BillingRepository
+import com.chkan.billing.domain.model.ProductType
 import com.chkan.billing.domain.usecase.GetSubscriptionsUseCase
+import chkan.ua.shoppinglist.ui.screens.paywall.contracts.PaywallItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -17,23 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.text.NumberFormat
 import java.util.Currency
 import javax.inject.Inject
 import javax.inject.Singleton
-
-enum class ProductType { WEEK, MONTH, YEAR }
-
-data class PaywallItem(
-    val id: String,
-    val type: ProductType,
-    val isSelected: Boolean = false,
-    val price: String,
-    val onlyPrice: String,
-    val topName: String,
-    val botName: String
-)
 
 @Singleton
 class PaywallCollector @Inject constructor(
@@ -41,68 +28,62 @@ class PaywallCollector @Inject constructor(
     @param:Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
     @param:ApplicationScope private val scope: CoroutineScope,
     private val logger: Logger,
-    private val remoteConfig: RemoteConfigManager,
+    //private val remoteConfig: RemoteConfigManager,
     private val getSubscriptionsUseCase: GetSubscriptionsUseCase,
     private val billingRepository: BillingRepository
 ) {
 
     companion object {
-        /*const val WEEK_ID = "cl.week.7.99"
-        const val MONTH_ID = "cl.month.19.99"
-        const val YEAR_ID = "cl.year.59.99"*/
-
-        const val WEEK_ID = "cl.week.1.49"
-        const val MONTH_ID = "cl.month.2.99"
-        const val YEAR_ID = "cl.year.14.99"
+        const val MONTHLY_ID = "nr.monthly.12.50"
+        const val YEARLY_ID = "nr.yearly.29.99"
+        const val BASE_PAYWALL_ID = "two_boxes_v1"
     }
 
-    private var weeklyPrice: Double = 0.0
-    private var monthlyPrice: Double = 0.0
-    private var yearlyPrice: Double = 0.0
-    private var currency: String = ""
-    var isReview: Boolean = true
+    private var monthlyPrice: Double = 12.50
+    private var yearlyPrice: Double = 29.99
+    private var currency: String = "USD"
+    //var isReview: Boolean = true
     private var selectedId: String = ""
-    private val currencyFormat = NumberFormat.getCurrencyInstance()
+    private val currencyFormat = NumberFormat.getCurrencyInstance().apply {
+        currency = Currency.getInstance("USD")
+    }
 
-    private val _items = MutableStateFlow<List<PaywallItem>>(emptyList())
+    var paywallId: String = BASE_PAYWALL_ID
+
+    private val _items = MutableStateFlow(collectPaywallItems())
 
     fun init() {
-        observeRemoteConfig()
+        //observeRemoteConfig()
         scope.launch(ioDispatcher) {
             try {
-                val connected = withTimeoutOrNull(7000L) {
-                    billingRepository.billingConnectionState.first { it.isSuccess }
-                }
+                billingRepository.billingConnectionState.first { it.isSuccess }
 
-                if (connected == null) {
-                    logger.e(Exception("Billing connection timeout"))
-                    _items.update { collectPaywallItems() }
-                    return@launch
-                }
+                selectedId = YEARLY_ID
 
-                selectedId = MONTH_ID
-                val result = getSubscriptionsUseCase(listOf(WEEK_ID, MONTH_ID, YEAR_ID))
-                result
-                    .onSuccess {
-                        val subscriptions = result.getOrElse { throw Exception("Error getting products") }
-                        logger.d("PAYWALL","Subscriptions: $subscriptions")
+                val subsResult = getSubscriptionsUseCase(listOf(MONTHLY_ID, YEARLY_ID), ProductType.SUBS)
+
+                subsResult
+                    .onSuccess { subscriptions ->
+                        logger.d("PAYWALL", "Subs: ${subscriptions.map { it.productId }}")
                         if (subscriptions.isNotEmpty()) {
-                            weeklyPrice = subscriptions[0].price
-                            monthlyPrice = subscriptions[1].price
-                            yearlyPrice = subscriptions[2].price
+                            monthlyPrice = subscriptions[0].price
+                            //trialOfferToken = subscriptions[0].offerToken
+                            yearlyPrice = subscriptions[1].price
                             currency = subscriptions[0].priceCurrencyCode
                             currencyFormat.currency = Currency.getInstance(currency)
                         }
                     }
-                    .onFailure { logger.e(it) }
+                    .onFailure {
+                        logger.e(it)
+                    }
             } catch (e: Exception) {
-                logger.e(e,"PaywallCollector init ERROR:$e")
+                logger.e(e, "PaywallCollector init ERROR:$e")
             }
             _items.update { collectPaywallItems() }
         }
     }
 
-    private fun observeRemoteConfig() {
+/*    private fun observeRemoteConfig() {
         scope.launch(ioDispatcher) {
             remoteConfig.configState.collect { state ->
                 if(state == RemoteConfigManager.ConfigState.Success){
@@ -110,7 +91,7 @@ class PaywallCollector @Inject constructor(
                 }
             }
         }
-    }
+    }*/
 
     fun getItemsFlow() = _items.asStateFlow()
 
@@ -143,6 +124,26 @@ class PaywallCollector @Inject constructor(
         }
     }
 
+    private fun collectDailyOfYearPrice(priceYearly: Double): String? {
+        return try {
+            val resultPrice = priceYearly / 365.25
+            currencyFormat.format(resultPrice)
+        } catch (e: Throwable) {
+            logger.e(e)
+            null
+        }
+    }
+
+    private fun collectMonthOfYearPrice(priceYearly: Double): String {
+        return try {
+            val resultPrice = priceYearly / 12
+            currencyFormat.format(resultPrice)
+        } catch (e: Throwable) {
+            logger.e(e)
+            priceYearly.toString()
+        }
+    }
+
     private fun formatPrice(price: Double): String {
         return try {
             currencyFormat.format(price)
@@ -155,31 +156,15 @@ class PaywallCollector @Inject constructor(
     private fun collectPaywallItems(): List<PaywallItem> {
         return listOf(
             PaywallItem(
-                id = WEEK_ID,
-                type = ProductType.WEEK,
+                id = MONTHLY_ID,
                 isSelected = false,
-                price = formatPrice(weeklyPrice),
-                onlyPrice = formatPrice(weeklyPrice),
-                topName = if (isReview) context.getString(R.string.weekly) else "1",
-                botName = if (isReview) context.getString(R.string.plan) else context.getString(R.string.week)
+                price = formatPrice(monthlyPrice)
             ),
             PaywallItem(
-                id = MONTH_ID,
-                type = ProductType.MONTH,
+                id = YEARLY_ID,
                 isSelected = true,
-                price = formatPrice(monthlyPrice),
-                onlyPrice = collectWeeklyOfMonthPrice(monthlyPrice),
-                topName = if (isReview) context.getString(R.string.monthly) else "1",
-                botName = if (isReview) context.getString(R.string.plan) else context.getString(R.string.month)
-            ),
-            PaywallItem(
-                id = YEAR_ID,
-                type = ProductType.YEAR,
-                isSelected = false,
                 price = formatPrice(yearlyPrice),
-                onlyPrice = collectWeeklyOfYearPrice(yearlyPrice),
-                topName = if (isReview) context.getString(R.string.yearly) else "1",
-                botName = if (isReview) context.getString(R.string.plan) else context.getString(R.string.year)
+                pricePerMonth = collectMonthOfYearPrice(yearlyPrice),
             )
         )
     }

@@ -1,4 +1,4 @@
-package chkan.ua.shoppinglist.ui.screens.paywall
+package chkan.ua.shoppinglist.ui.screens.paywall.contracts
 
 data class PaywallUiState(
     val isLoading: Boolean = false,

@@ -7,6 +7,7 @@ enum class ResourceCode {
     NO_INTERNET_CONNECTION,
     SHARING_ERROR_CREATE_SHARED_LIST,
     SHARING_ERROR_STOP_SHARING_LIST,
+    PURCHASE_UNAVAILABLE,
 }
 
 data class UserMessageException(val resourceCode: ResourceCode, override val message: String = ""

@@ -79,4 +79,15 @@
     <string name="sure_unfollow_list">Möchtest du wirklich aufhören, dieser Liste zu folgen?</string>
     <string name="admin">Admin</string>
     <string name="add_member">Mitglied hinzufügen</string>
+    <string name="close">Schließen</string>
+    <string name="settings">Einstellungen</string>
+    <string name="contact_us">Kontakt</string>
+    <string name="purchase_unavailable_message">Kauf derzeit nicht verfügbar. Bitte versuche es später erneut.</string>
+    <string name="subs_for_n_price_per_year">%s pro Jahr</string>
+    <string name="save_percent">Spare %1$s</string>
+    <string name="yearly_plan">Jahresabo</string>
+    <string name="per_year">%1$s pro Jahr</string>
+    <string name="per_month">pro Monat</string>
+    <string name="monthly_plan">Monatsabo</string>
+    <string name="remove_ads">Werbung entfernen</string>
 </resources>

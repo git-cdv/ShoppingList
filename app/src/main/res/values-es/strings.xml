@@ -72,11 +72,22 @@
     <string name="error_restore_purchases_failed_message">No hay elementos disponibles para restaurar.</string>
     <string name="error_create_sharing_list">Error al compartir la lista. Inténtalo más tarde.</string>
     <string name="error_stop_sharing">Error al dejar de compartir la lista. Inténtalo más tarde.</string>
-    <string name="unlimited_lists">Listas\nilimitadas</string>
+    <string name="unlimited_lists">Listas ilimitadas</string>
     <string name="сollab_lists">Listas\ncolaborativas</string>
     <string name="intelligent_suggestions">Sugerencias\ninteligentes</string>
     <string name="join_describe">Únete ahora para compartir y editar con otros.</string>
     <string name="sure_unfollow_list">¿Seguro que quieres dejar de seguir esta lista?</string>
     <string name="admin">Administrador</string>
     <string name="add_member">Agregar miembro</string>
+    <string name="close">Cerrar</string>
+    <string name="settings">Ajustes</string>
+    <string name="contact_us">Contáctanos</string>
+    <string name="purchase_unavailable_message">La compra no está disponible ahora. Inténtalo de nuevo más tarde.</string>
+    <string name="subs_for_n_price_per_year">%s al año</string>
+    <string name="save_percent">Ahorra %1$s</string>
+    <string name="yearly_plan">Plan anual</string>
+    <string name="per_year">%1$s al año</string>
+    <string name="per_month">al mes</string>
+    <string name="monthly_plan">Plan mensual</string>
+    <string name="remove_ads">Quitar anuncios</string>
 </resources>

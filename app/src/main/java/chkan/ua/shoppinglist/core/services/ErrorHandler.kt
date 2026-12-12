@@ -59,6 +59,7 @@ class ErrorHandlerImpl @Inject constructor(
             ResourceCode.NO_INTERNET_CONNECTION -> context.getString(R.string.error_no_internet_connection)
             ResourceCode.SHARING_ERROR_CREATE_SHARED_LIST -> context.getString(R.string.error_create_sharing_list)
             ResourceCode.SHARING_ERROR_STOP_SHARING_LIST -> context.getString(R.string.error_stop_sharing)
+            ResourceCode.PURCHASE_UNAVAILABLE -> context.getString(R.string.purchase_unavailable_message)
         }
     }
 }

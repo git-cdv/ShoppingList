@@ -31,7 +31,7 @@ fun ToggleShowCompleted(isShowing: Boolean, showText: String, hideText: String, 
         modifier = modifier,
         horizontalArrangement = Arrangement.End) {
         Icon(
-            imageVector = if (isShowing) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp ,
+            imageVector = if (!isShowing) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp ,
             contentDescription = "Drag handle",
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier

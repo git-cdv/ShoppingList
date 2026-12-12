@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,25 +51,32 @@ import chkan.ua.core.extensions.firstAsTitle
 import chkan.ua.core.models.ListRole
 import chkan.ua.core.models.isShared
 import chkan.ua.core.models.toListRole
+import chkan.ua.domain.Analytics
 import chkan.ua.domain.models.Item
 import chkan.ua.domain.objects.Editable
 import chkan.ua.shoppinglist.R
+import chkan.ua.shoppinglist.core.ads.AdIds
+import chkan.ua.shoppinglist.core.ads.BannerAd
 import chkan.ua.shoppinglist.core.analytics.AnalyticsScreenViewEffect
 import chkan.ua.shoppinglist.core.analytics.LocalAnalytics
 import chkan.ua.shoppinglist.navigation.ItemsRoute
 import chkan.ua.shoppinglist.navigation.LocalNavController
 import chkan.ua.shoppinglist.session.SessionState
-import chkan.ua.shoppinglist.session.SessionViewModel
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.AddItemBottomSheet
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.BottomSheetAction
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.ConfirmBottomSheet
-import chkan.ua.shoppinglist.ui.kit.bottom_sheets.EditBottomSheet
 import chkan.ua.shoppinglist.ui.kit.bottom_sheets.EditItemBottomSheet
 import chkan.ua.shoppinglist.ui.kit.empty_state.CenteredTextScreen
 import chkan.ua.shoppinglist.ui.kit.items.ItemItem
 import chkan.ua.shoppinglist.ui.kit.items.ReadyItem
 import chkan.ua.shoppinglist.ui.kit.togglers.ToggleShowCompleted
-import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.*
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.AddItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.ClearReadyItems
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.DeleteItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.EditItem
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.MarkReady
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.MoveToTop
+import chkan.ua.shoppinglist.ui.screens.items.ItemsIntent.ShareList
 import chkan.ua.shoppinglist.ui.screens.lists.ListsViewModel
 import chkan.ua.shoppinglist.ui.theme.ShoppingListTheme
 import chkan.ua.shoppinglist.utils.AppEvent
@@ -79,7 +87,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ItemsScreen(
     args: ItemsRoute,
-    sessionViewModel: SessionViewModel,
+    sessionState: SessionState,
     listsViewModel: ListsViewModel,
     itemsViewModel: ItemsViewModel = hiltViewModel()
 ) {
@@ -124,7 +132,6 @@ fun ItemsScreen(
         }
     }
 
-    val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
     val uiState by itemsViewModel.state.collectAsStateWithLifecycle()
     val isLoading by itemsViewModel.isLoading.collectAsStateWithLifecycle()
 
@@ -177,9 +184,6 @@ fun ItemsScreen(
                 )
             )
         },
-        onShowPaywall = {
-            sessionViewModel.showPaywall()
-        },
         onUnfollow = {
             showConfirmUnfollowList = true
             scope.launch { confirmUnfollowListState.show() }
@@ -187,7 +191,8 @@ fun ItemsScreen(
         onShowConfirmShare = {
             showConfirmShareBottomSheet = true
             scope.launch { confirmShareSheetState.show() }
-        }
+        },
+        analytics = analytics
     )
 
     if (addItemBottomSheetState.isOpen) {
@@ -247,13 +252,9 @@ fun ItemsScreen(
             onConfirm = {
                 analytics.logEvent("items_confirm_sharing")
                 scope.launch {
-                    if (sessionState.isSubscribed == true) {
-                        itemsViewModel.processIntent(ShareList(listId))
-                        confirmShareSheetState.hide()
-                        showConfirmShareBottomSheet = false
-                    } else {
-                        sessionViewModel.showPaywall()
-                    }
+                    itemsViewModel.processIntent(ShareList(listId))
+                    confirmShareSheetState.hide()
+                    showConfirmShareBottomSheet = false
                 }
             },
             onDismiss = {
@@ -279,17 +280,16 @@ fun ItemsScreenContent(
     clearReadyItems: () -> Unit,
     onEditItem: (Editable) -> Unit,
     onMoveToTop: (String, Int) -> Unit,
-    onShowPaywall: () -> Unit,
     onUnfollow: () -> Unit,
     onShowConfirmShare: () -> Unit,
     isLoading: Boolean,
+    analytics: Analytics? = null
 ) {
     var showConfirmBottomSheet by remember { mutableStateOf(false) }
     val confirmSheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var isReadyShown by remember { mutableStateOf(false) }
-    val analytics = LocalAnalytics.current
     val context = LocalContext.current
 
     Scaffold(
@@ -332,12 +332,8 @@ fun ItemsScreenContent(
                                 }
 
                                 ListRole.SHARED_OWNER -> {
-                                    if (sessionState.isSubscribed == true) {
-                                        showShareLink(context, uiState.listId)
-                                        analytics.logEvent("items_shown_share_link")
-                                    } else {
-                                        onShowPaywall()
-                                    }
+                                    showShareLink(context, uiState.listId)
+                                    analytics?.logEvent("items_shown_share_link")
                                 }
 
                                 ListRole.LOCAL -> {
@@ -380,7 +376,15 @@ fun ItemsScreenContent(
                 Icon(Icons.Default.Add, contentDescription = "Add Item")
             }
         },
-        floatingActionButtonPosition = FabPosition.End
+        floatingActionButtonPosition = FabPosition.End,
+        bottomBar = {
+            if (sessionState.isAdsReady && sessionState.isSubscribed == false) {
+                BannerAd(
+                    adUnitId = AdIds.BANNER,
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            }
+        }
     ) { paddingValue ->
 
         LaunchedEffect(uiState.isEmpty) {
@@ -394,7 +398,10 @@ fun ItemsScreenContent(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 144.dp),
+                contentPadding = PaddingValues(
+                    top = 4.dp,
+                    bottom = paddingValue.calculateBottomPadding() + 100.dp
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
@@ -503,8 +510,22 @@ fun shareLink(context: Context, link: String) {
 fun ItemsScreenContentPreview() {
     ShoppingListTheme {
         ItemsScreenContent(
-            "Title",
-            uiState = ItemsState(),
+            "Products",
+            uiState = ItemsState(
+                listId = "preview_list",
+                isEmpty = false,
+                notReadyItems = listOf(
+                    Item(itemId = "1", content = "Milk", listId = "preview_list", position = 0, note = "2 liters"),
+                    Item(itemId = "2", content = "Bread", listId = "preview_list", position = 1),
+                    Item(itemId = "3", content = "Eggs", listId = "preview_list", position = 2, note = "10 pcs"),
+                    Item(itemId = "4", content = "Apples", listId = "preview_list", position = 3)
+                ),
+                readyItems = listOf(
+                    Item(itemId = "5", content = "Cheese", listId = "preview_list", position = 4, isReady = true),
+                    Item(itemId = "6", content = "Coffee", listId = "preview_list", position = 5, isReady = true)
+                ),
+                role = ListRole.LOCAL
+            ),
             sessionState = SessionState(),
             {},
             { _, _ -> },
@@ -513,7 +534,6 @@ fun ItemsScreenContentPreview() {
             {},
             {},
             { _, _ -> },
-            {},
             {},
             {},
             isLoading = false

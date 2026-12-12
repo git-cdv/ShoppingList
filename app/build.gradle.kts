@@ -1,3 +1,4 @@
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +11,12 @@ plugins {
     alias(libs.plugins.crashlytics)
 }
 
+// Боевые AdMob ID хранятся в app/keystore.properties (не в git).
+val keystoreProperties = Properties().apply {
+    val file = file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 android {
     namespace = "chkan.ua.shoppinglist"
     compileSdk = 37
@@ -18,8 +25,8 @@ android {
         applicationId = "com.colistly.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.0.2"
+        versionCode = 19
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -32,6 +39,14 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             manifestPlaceholders["crashlyticsCollectionEnabled"] = false
+
+            // Тестовые id — Google-демо, всегда отдают заглушку.
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField(
+                "String", "ADMOB_BANNER_UNIT_ID",
+                "\"ca-app-pub-3940256099942544/6300978111\""
+            )
         }
         release {
             isMinifyEnabled = true
@@ -41,6 +56,13 @@ android {
                 "proguard-rules.pro"
             )
             manifestPlaceholders["crashlyticsCollectionEnabled"] = true
+
+            manifestPlaceholders["admobAppId"] =
+                keystoreProperties.getProperty("ADMOB_APP_ID", "")
+            buildConfigField(
+                "String", "ADMOB_BANNER_UNIT_ID",
+                "\"${keystoreProperties.getProperty("ADMOB_BANNER_UNIT_ID", "")}\""
+            )
         }
     }
     compileOptions {
@@ -72,6 +94,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.ui.tooling)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.core)
 
     implementation (libs.splashscreen)
     implementation(libs.androidx.constraintlayout.compose)
@@ -96,6 +119,9 @@ dependencies {
 
     //install referrer
     implementation(libs.installreferrer)
+
+    //ads
+    implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

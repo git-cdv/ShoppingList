@@ -79,4 +79,15 @@
     <string name="sure_unfollow_list">이 리스트의 팔로우를 해제하시겠습니까?</string>
     <string name="admin">관리자</string>
     <string name="add_member">멤버 추가</string>
+    <string name="close">닫기</string>
+    <string name="settings">설정</string>
+    <string name="contact_us">문의하기</string>
+    <string name="purchase_unavailable_message">지금은 구매할 수 없습니다. 나중에 다시 시도해 주세요.</string>
+    <string name="subs_for_n_price_per_year">연 %s</string>
+    <string name="save_percent">%1$s 절약</string>
+    <string name="yearly_plan">연간 플랜</string>
+    <string name="per_year">연 %1$s</string>
+    <string name="per_month">월</string>
+    <string name="monthly_plan">월간 플랜</string>
+    <string name="remove_ads">광고 제거</string>
 </resources>
